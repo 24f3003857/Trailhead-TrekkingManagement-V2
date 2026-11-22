@@ -1,11 +1,18 @@
-// Role dashboards are filled in by M3 (admin), M4 (staff) and M5 (trekker).
+// Staff and trekker dashboards are filled in by M4 and M5.
 const Placeholder = { template: `<h3>{{ $route.meta.role }} dashboard</h3>` };
 
 const routes = [
   { path: '/', redirect: '/login' },
   { path: '/login', component: LoginPage, meta: { guest: true } },
   { path: '/register', component: RegisterPage, meta: { guest: true } },
-  { path: '/admin', component: Placeholder, meta: { role: 'admin' } },
+  { path: '/admin', redirect: '/admin/dashboard' },
+  { path: '/admin/dashboard', component: AdminDashboard, meta: { role: 'admin' } },
+  { path: '/admin/treks', component: AdminTreks, meta: { role: 'admin' } },
+  { path: '/admin/treks/:id', component: AdminTrekForm, meta: { role: 'admin' } },
+  { path: '/admin/staff', component: AdminStaff, meta: { role: 'admin' } },
+  { path: '/admin/users', component: AdminUsers, meta: { role: 'admin' } },
+  { path: '/admin/bookings', component: AdminBookings, meta: { role: 'admin' } },
+  { path: '/admin/search', component: AdminSearch, meta: { role: 'admin' } },
   { path: '/staff', component: Placeholder, meta: { role: 'staff' } },
   { path: '/trekker', component: Placeholder, meta: { role: 'trekker' } },
 ];
