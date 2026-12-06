@@ -1,4 +1,6 @@
-from flask import Blueprint, jsonify, request
+import os
+
+from flask import Blueprint, jsonify, request, send_file
 from flask_login import login_required, current_user
 from werkzeug.security import generate_password_hash
 
@@ -109,6 +111,34 @@ def history():
                                  Booking.status.in_([BOOKING_COMPLETED, BOOKING_CANCELLED]))
             .order_by(Booking.booked_on.desc()).all())
     return jsonify(bookings=[booking_json(b) for b in past])
+
+
+@trekker_bp.route('/export', methods=['POST'])
+@login_required
+@role_required('trekker')
+def start_export():
+    from tasks import export_csv
+    job = export_csv.delay(current_user.id)
+    return jsonify(task_id=job.id), 202
+
+
+@trekker_bp.route('/export/<task_id>')
+@login_required
+@role_required('trekker')
+def export_status(task_id):
+    from tasks import export_csv
+    job = export_csv.AsyncResult(task_id)
+    if not job.ready():
+        return jsonify(state=job.state)
+    if job.failed():
+        return jsonify(state='FAILURE', error='Export failed.'), 500
+    path = job.result
+    # Only let users download their own file.
+    if os.path.basename(path) != f'{current_user.id}.csv':
+        return jsonify(error='Forbidden'), 403
+    if request.args.get('download'):
+        return send_file(path, as_attachment=True, download_name='trek_history.csv')
+    return jsonify(state='SUCCESS')
 
 
 @trekker_bp.route('/bookings/<int:booking_id>/cancel', methods=['POST'])
