@@ -101,6 +101,16 @@ def bookings():
     return jsonify(bookings=[booking_json(b) for b in my_bookings])
 
 
+@trekker_bp.route('/history')
+@login_required
+@role_required('trekker')
+def history():
+    past = (Booking.query.filter(Booking.trekker_id == current_user.id,
+                                 Booking.status.in_([BOOKING_COMPLETED, BOOKING_CANCELLED]))
+            .order_by(Booking.booked_on.desc()).all())
+    return jsonify(bookings=[booking_json(b) for b in past])
+
+
 @trekker_bp.route('/bookings/<int:booking_id>/cancel', methods=['POST'])
 @login_required
 @role_required('trekker')

@@ -1,6 +1,3 @@
-// Staff and trekker dashboards are filled in by M4 and M5.
-const Placeholder = { template: `<h3>{{ $route.meta.role }} dashboard</h3>` };
-
 const routes = [
   { path: '/', redirect: '/login' },
   { path: '/login', component: LoginPage, meta: { guest: true } },
@@ -13,8 +10,18 @@ const routes = [
   { path: '/admin/users', component: AdminUsers, meta: { role: 'admin' } },
   { path: '/admin/bookings', component: AdminBookings, meta: { role: 'admin' } },
   { path: '/admin/search', component: AdminSearch, meta: { role: 'admin' } },
-  { path: '/staff', component: Placeholder, meta: { role: 'staff' } },
-  { path: '/trekker', component: Placeholder, meta: { role: 'trekker' } },
+  { path: '/staff', redirect: '/staff/dashboard' },
+  { path: '/staff/dashboard', component: StaffDashboard, meta: { role: 'staff' } },
+  { path: '/staff/treks', component: StaffTreks, meta: { role: 'staff' } },
+  { path: '/staff/treks/:id', component: StaffTrek, meta: { role: 'staff' } },
+  { path: '/staff/profile', component: StaffProfile, meta: { role: 'staff' } },
+  { path: '/trekker', redirect: '/trekker/dashboard' },
+  { path: '/trekker/dashboard', component: TrekkerDashboard, meta: { role: 'trekker' } },
+  { path: '/trekker/treks', component: TrekkerTreks, meta: { role: 'trekker' } },
+  { path: '/trekker/treks/:id', component: TrekkerTrek, meta: { role: 'trekker' } },
+  { path: '/trekker/bookings', component: TrekkerBookings, meta: { role: 'trekker' } },
+  { path: '/trekker/history', component: TrekkerHistory, meta: { role: 'trekker' } },
+  { path: '/trekker/profile', component: TrekkerProfile, meta: { role: 'trekker' } },
 ];
 
 const router = VueRouter.createRouter({ history: VueRouter.createWebHashHistory(), routes });

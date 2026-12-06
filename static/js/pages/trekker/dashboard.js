@@ -5,6 +5,7 @@ const TrekkerNav = {
       <li class="nav-item"><router-link class="nav-link" active-class="active" to="/trekker/dashboard">Dashboard</router-link></li>
       <li class="nav-item"><router-link class="nav-link" active-class="active" to="/trekker/treks">Find treks</router-link></li>
       <li class="nav-item"><router-link class="nav-link" active-class="active" to="/trekker/bookings">My bookings</router-link></li>
+      <li class="nav-item"><router-link class="nav-link" active-class="active" to="/trekker/history">History</router-link></li>
       <li class="nav-item"><router-link class="nav-link" active-class="active" to="/trekker/profile">Profile</router-link></li>
     </ul>`
 };

@@ -6,6 +6,8 @@ from models import db, User
 from seed import setup_database
 from routes.auth import auth_bp
 from routes.admin import admin_bp
+from routes.staff import staff_bp
+from routes.trekker import trekker_bp
 
 login_manager = LoginManager()
 
@@ -29,6 +31,8 @@ def create_app():
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(staff_bp)
+    app.register_blueprint(trekker_bp)
 
     @app.route('/')
     def index():
