@@ -4,6 +4,7 @@ from werkzeug.security import generate_password_hash
 
 from models import (db, StaffProfile, Trek, Booking,
                     BOOKING_BOOKED, BOOKING_CANCELLED, BOOKING_COMPLETED)
+from cache import clear
 from routes import role_required
 from routes.admin import trek_json
 
@@ -94,6 +95,7 @@ def update_trek(trek_id):
     if status == 'Completed':
         complete_bookings(trek)
     db.session.commit()
+    clear('treks:')
     return jsonify(trek_json(trek))
 
 
@@ -118,6 +120,7 @@ def set_stage(trek_id):
     if stage == 'Completed':
         complete_bookings(trek)
     db.session.commit()
+    clear('treks:')
     return jsonify(trek_json(trek))
 
 
@@ -146,6 +149,7 @@ def remove_participant(booking_id):
     booking.status = BOOKING_CANCELLED
     trek.available_slots = min(trek.available_slots + 1, trek.total_slots)
     db.session.commit()
+    clear('treks:')
     return jsonify(participant_json(booking))
 
 

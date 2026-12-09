@@ -6,6 +6,7 @@ from werkzeug.security import generate_password_hash
 
 from models import (db, Trek, Booking, DIFFICULTIES,
                     BOOKING_BOOKED, BOOKING_CANCELLED, BOOKING_COMPLETED)
+from cache import get_or_set, clear
 from routes import role_required
 from routes.admin import trek_json
 
@@ -45,24 +46,25 @@ def dashboard():
 @login_required
 @role_required('trekker')
 def treks():
-    query = Trek.query.filter(Trek.status.in_(['Open', 'Approved']))
-
     term = request.args.get('q', '').strip()
     difficulty = request.args.get('difficulty', '')
     region = request.args.get('region', '').strip()
     max_days = request.args.get('max_days', '')
 
-    if term:
-        query = query.filter(Trek.title.ilike(f'%{term}%'))
-    if difficulty:
-        query = query.filter_by(difficulty=difficulty)
-    if region:
-        query = query.filter(Trek.region.ilike(f'%{region}%'))
-    if max_days.isdigit():
-        query = query.filter(Trek.duration_days <= int(max_days))
+    def load():
+        query = Trek.query.filter(Trek.status.in_(['Open', 'Approved']))
+        if term:
+            query = query.filter(Trek.title.ilike(f'%{term}%'))
+        if difficulty:
+            query = query.filter_by(difficulty=difficulty)
+        if region:
+            query = query.filter(Trek.region.ilike(f'%{region}%'))
+        if max_days.isdigit():
+            query = query.filter(Trek.duration_days <= int(max_days))
+        return [trek_json(t) for t in query.order_by(Trek.start_date).all()]
 
-    return jsonify(treks=[trek_json(t) for t in query.order_by(Trek.start_date).all()],
-                   difficulties=DIFFICULTIES)
+    key = f'treks:{term.lower()}|{difficulty}|{region.lower()}|{max_days}'
+    return jsonify(treks=get_or_set(key, 300, load), difficulties=DIFFICULTIES)
 
 
 @trekker_bp.route('/treks/<int:trek_id>')
@@ -91,6 +93,7 @@ def book_trek(trek_id):
     db.session.add(booking)
     trek.available_slots -= 1
     db.session.commit()
+    clear('treks:')
     return jsonify(booking_json(booking)), 201
 
 
@@ -153,6 +156,7 @@ def cancel_booking(booking_id):
     booking.status = BOOKING_CANCELLED
     booking.trek.available_slots = min(booking.trek.available_slots + 1, booking.trek.total_slots)
     db.session.commit()
+    clear('treks:')
     return jsonify(booking_json(booking))
 
 

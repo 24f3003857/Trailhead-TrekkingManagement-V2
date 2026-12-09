@@ -8,6 +8,7 @@ from werkzeug.security import generate_password_hash
 from models import (db, User, StaffProfile, Trek, Booking,
                     ROLE_STAFF, ROLE_TREKKER, STATUS_ACTIVE, STATUS_BLACKLISTED,
                     TREK_STATUSES, DIFFICULTIES)
+from cache import clear
 from routes import role_required
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
@@ -128,6 +129,7 @@ def new_trek():
     )
     db.session.add(trek)
     db.session.commit()
+    clear('treks:')
     return jsonify(trek_json(trek)), 201
 
 
@@ -157,6 +159,7 @@ def edit_trek(trek_id):
     trek.summary = data.get('summary')
     trek.photo_url = data.get('photo_url')
     db.session.commit()
+    clear('treks:')
     return jsonify(trek_json(trek))
 
 
@@ -178,6 +181,7 @@ def assign_guide(trek_id):
             trek.status = 'Approved'
 
     db.session.commit()
+    clear('treks:')
     return jsonify(trek_json(trek))
 
 
@@ -188,6 +192,7 @@ def delete_trek(trek_id):
     trek = Trek.query.get_or_404(trek_id)
     db.session.delete(trek)
     db.session.commit()
+    clear('treks:')
     return jsonify(message='Trek removed.')
 
 
@@ -249,6 +254,7 @@ def remove_staff(staff_id):
             trek.status = 'Pending'
     db.session.delete(guide)
     db.session.commit()
+    clear('treks:')
     return jsonify(message='Staff removed.')
 
 
