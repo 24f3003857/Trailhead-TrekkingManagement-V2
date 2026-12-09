@@ -80,7 +80,8 @@ class Trek(db.Model):
 
     @property
     def seats_taken(self):
-        return sum(1 for booking in self.bookings if booking.status == BOOKING_BOOKED)
+        # Booked and completed trekkers both hold a seat; only cancellations free one
+        return sum(1 for booking in self.bookings if booking.status != BOOKING_CANCELLED)
 
     @property
     def is_bookable(self):

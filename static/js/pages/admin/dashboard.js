@@ -29,21 +29,33 @@ const AdminDashboard = {
         <p v-if="d.unassigned" class="alert alert-warning">{{ d.unassigned }} trek(s) have no guide assigned.</p>
         <div class="row g-4">
           <div class="col-md-6">
-            <h5>Popular treks</h5>
-            <div v-for="t in d.popular_treks" :key="t.title" class="mb-2">
-              {{ t.title }} <span class="text-muted">({{ t.bookings }})</span>
-              <div class="progress"><div class="progress-bar" :style="{ width: pct(t.bookings) + '%' }"></div></div>
+            <div class="card p-3 h-100">
+              <h5>Popular treks</h5>
+              <div class="bar-chart">
+                <div v-for="t in d.popular_treks" :key="t.title" class="bar-col" :title="t.title">
+                  <small>{{ t.bookings }}</small>
+                  <div class="bar" :style="{ height: pct(t.bookings) * 1.2 + 'px' }"></div>
+                  <small class="text-muted text-truncate w-100">{{ t.title }}</small>
+                </div>
+              </div>
             </div>
-            <h5 class="mt-4">Bookings by status</h5>
-            <table class="table table-sm">
-              <tr v-for="(n, s) in d.bookings_by_status" :key="s"><td>{{ s }}</td><td>{{ n }}</td></tr>
-            </table>
           </div>
           <div class="col-md-6">
-            <h5>Recent bookings</h5>
-            <table class="table table-sm">
-              <tr v-for="b in d.recent_bookings" :key="b.id"><td>{{ b.trekker }}</td><td>{{ b.trek }}</td><td>{{ b.status }}</td></tr>
-            </table>
+            <div class="card p-3 h-100">
+              <h5>Bookings by status</h5>
+              <table class="table table-sm table-bordered mb-0">
+                <tr v-for="(n, s) in d.bookings_by_status" :key="s"><td>{{ s }}</td><td class="text-center">{{ n }}</td></tr>
+              </table>
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="card p-3">
+              <h5>Recent bookings</h5>
+              <table class="table table-sm table-bordered mb-0">
+                <thead><tr><th>Trekker</th><th>Trek</th><th>Status</th></tr></thead>
+                <tr v-for="b in d.recent_bookings" :key="b.id"><td>{{ b.trekker }}</td><td>{{ b.trek }}</td><td>{{ b.status }}</td></tr>
+              </table>
+            </div>
           </div>
         </div>
       </div>

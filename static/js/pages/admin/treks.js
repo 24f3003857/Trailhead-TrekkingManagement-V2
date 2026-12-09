@@ -4,11 +4,11 @@ const AdminTreks = {
     <div>
       <admin-nav></admin-nav>
       <div class="d-flex mb-3">
-        <input v-model="q" @keyup.enter="load" class="form-control me-2" placeholder="Search by title or ID">
+        <input v-model="q" @keyup.enter="load" @input="q || load()" class="form-control me-2" placeholder="Search by title, location or ID">
         <router-link to="/admin/treks/new" class="btn btn-primary text-nowrap">New trek</router-link>
       </div>
       <div v-if="error" class="alert alert-danger">{{ error }}</div>
-      <table class="table">
+      <table class="table table-bordered">
         <thead><tr><th>Trek</th><th>Dates</th><th>Seats</th><th>Status</th><th>Guide</th><th></th></tr></thead>
         <tr v-for="t in treks" :key="t.id">
           <td>{{ t.title }}<div class="small text-muted">{{ t.region }} &middot; {{ t.difficulty }}</div></td>
@@ -26,6 +26,7 @@ const AdminTreks = {
             <button class="btn btn-sm btn-outline-danger ms-1" @click="remove(t)">Delete</button>
           </td>
         </tr>
+        <tr v-if="!treks.length"><td colspan="6" class="text-center text-muted">No treks found.</td></tr>
       </table>
     </div>`,
   data() { return { treks: [], guides: [], q: '', error: '' }; },

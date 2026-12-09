@@ -86,7 +86,7 @@ def treks():
     term = request.args.get('q', '').strip()
     query = Trek.query
     if term:
-        query = query.filter(name_or_id(Trek, Trek.title, term))
+        query = query.filter(name_or_id(Trek, Trek.title, term) | Trek.region.ilike(f'%{term}%'))
 
     return jsonify(treks=[trek_json(t) for t in query.order_by(Trek.start_date.desc()).all()],
                    guides=[{'id': g.id, 'full_name': g.full_name} for g in active_guides()],
@@ -303,6 +303,6 @@ def search():
         return jsonify(treks=[], staff=[], trekkers=[])
 
     people = User.query.filter(name_or_id(User, User.full_name, term)).all()
-    return jsonify(treks=[trek_json(t) for t in Trek.query.filter(name_or_id(Trek, Trek.title, term)).all()],
+    return jsonify(treks=[trek_json(t) for t in Trek.query.filter(name_or_id(Trek, Trek.title, term) | Trek.region.ilike(f'%{term}%')).all()],
                    staff=[user_json(p) for p in people if p.role == ROLE_STAFF],
                    trekkers=[user_json(p) for p in people if p.role == ROLE_TREKKER])

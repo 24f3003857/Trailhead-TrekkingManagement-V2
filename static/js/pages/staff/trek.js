@@ -10,23 +10,35 @@ const StaffTrek = {
         <p class="text-muted">{{ trek.region }} &middot; {{ trek.start_date }} &rarr; {{ trek.end_date }}
           &middot; {{ trek.seats_taken }}/{{ trek.total_slots }} booked</p>
 
-        <form @submit.prevent="save" class="row g-2 align-items-end mb-3">
+        <div class="alert d-flex align-items-center gap-3" :class="stageInfo.cls">
+          <span class="badge fs-6" :class="stageInfo.badge">{{ trek.status }}</span>
+          <span>{{ stageInfo.text }}</span>
+        </div>
+
+        <form v-if="!locked" @submit.prevent="save" class="row g-2 align-items-end mb-3">
           <div class="col-md-3">
-            <label class="form-label">Available slots</label>
-            <input v-model.number="f.available_slots" type="number" min="0" class="form-control">
+            <label class="form-label">Seats open for booking</label>
+            <input v-model.number="f.available_slots" type="number" min="0"
+                   :max="trek.total_slots - trek.seats_taken" class="form-control">
+            <div class="form-text">Up to {{ trek.total_slots - trek.seats_taken }} ({{ trek.seats_taken }} already booked)</div>
           </div>
           <div class="col-md-3">
-            <label class="form-label">Status</label>
-            <select v-model="f.status" class="form-select"><option v-for="s in statuses" :key="s">{{ s }}</option></select>
+            <label class="form-label">Bookings</label>
+            <select v-model="f.status" class="form-select">
+              <option v-if="!statuses.includes(trek.status)" :value="trek.status">{{ trek.status }} (not open yet)</option>
+              <option value="Open">Open - trekkers can book</option>
+              <option value="Closed">Closed - no new bookings</option>
+            </select>
           </div>
-          <div class="col-md-6">
-            <button class="btn btn-primary">Save</button>
-            <button type="button" class="btn btn-outline-warning ms-2" @click="stage('Ongoing')"
-                    :disabled="trek.status === 'Ongoing' || trek.status === 'Completed'">Mark ongoing</button>
-            <button type="button" class="btn btn-outline-success ms-2" @click="stage('Completed')"
-                    :disabled="trek.status === 'Completed'">Mark completed</button>
-          </div>
+          <div class="col-md-2"><button class="btn btn-primary">Save</button></div>
         </form>
+
+        <div class="mb-4">
+          <button v-if="trek.status !== 'Ongoing' && !locked" type="button" class="btn btn-warning"
+                  @click="stage('Ongoing')">Start trek (mark ongoing)</button>
+          <button v-if="trek.status !== 'Completed'" type="button" class="btn btn-success ms-2"
+                  @click="stage('Completed')">Finish trek (mark completed)</button>
+        </div>
 
         <h5>Participants</h5>
         <table class="table">
@@ -35,8 +47,11 @@ const StaffTrek = {
             <td>{{ p.name }}</td>
             <td>{{ p.email }}<div class="small text-muted">{{ p.phone }}</div></td>
             <td>{{ p.status }}</td>
-            <td><button class="btn btn-sm" :class="p.payment_status === 'Paid' ? 'btn-success' : 'btn-outline-secondary'"
-                        @click="pay(p)">{{ p.payment_status }}</button></td>
+            <td>
+              <span class="badge me-2" :class="p.payment_status === 'Paid' ? 'bg-success' : 'bg-secondary'">{{ p.payment_status }}</span>
+              <button class="btn btn-sm btn-link p-0" @click="pay(p)">
+                {{ p.payment_status === 'Paid' ? 'Undo' : 'Mark paid' }}</button>
+            </td>
             <td><button v-if="p.status === 'Booked'" class="btn btn-sm btn-outline-danger" @click="removeP(p)">Remove</button></td>
           </tr>
           <tr v-if="!participants.length"><td colspan="5" class="text-muted">No participants yet.</td></tr>
@@ -45,6 +60,20 @@ const StaffTrek = {
     </div>`,
   data() { return { trek: null, participants: [], statuses: [], f: {}, error: '' }; },
   created() { this.load(); },
+  computed: {
+    locked() { return ['Ongoing', 'Completed'].includes(this.trek.status); },
+    stageInfo() {
+      const m = {
+        Approved: ['alert-secondary', 'bg-secondary', 'Approved by admin. Set bookings to Open so trekkers can join.'],
+        Open: ['alert-info', 'bg-info text-dark', 'Trekkers can book this trek right now.'],
+        Closed: ['alert-secondary', 'bg-dark', 'Bookings are closed. Existing participants keep their seats.'],
+        Ongoing: ['alert-warning', 'bg-warning text-dark', 'Trek is underway. Bookings are locked; finish the trek when it ends.'],
+        Completed: ['alert-success', 'bg-success', 'Trek finished. Participants have it in their booking history.']
+      };
+      const [cls, badge, text] = m[this.trek.status] || ['alert-light', 'bg-light text-dark', ''];
+      return { cls, badge, text };
+    }
+  },
   methods: {
     url() { return '/staff/treks/' + this.$route.params.id; },
     async load() {
@@ -60,10 +89,15 @@ const StaffTrek = {
     },
     save() { return this.run(() => api(this.url(), 'PUT', this.f)); },
     stage(s) {
-      if (s === 'Completed' && !confirm('Mark this trek completed? Active bookings move to history.')) return;
+      const msg = s === 'Completed'
+        ? 'Finish this trek? Participants move to history and this cannot be undone.'
+        : 'Start this trek? Bookings will be locked.';
+      if (!confirm(msg)) return;
       return this.run(() => api(this.url() + '/stage', 'POST', { stage: s }));
     },
-    pay(p) { return this.run(() => api(`/staff/bookings/${p.id}/payment`, 'POST')); },
+    pay(p) {
+      // Payment is bookkeeping only; seats are held by the booking itself
+      return this.run(() => api(`/staff/bookings/${p.id}/payment`, 'POST')); },
     removeP(p) {
       if (!confirm(`Remove ${p.name} from this trek?`)) return;
       return this.run(() => api(`/staff/bookings/${p.id}/remove`, 'POST'));

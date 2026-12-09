@@ -10,8 +10,9 @@ from routes.admin import trek_json
 
 staff_bp = Blueprint('staff', __name__, url_prefix='/staff')
 
-# Guide statuses
-GUIDE_STATUSES = ['Approved', 'Open', 'Closed', 'Ongoing', 'Completed']
+# Booking-window statuses a guide can pick; Ongoing/Completed go through the stage buttons
+GUIDE_STATUSES = ['Open', 'Closed']
+LOCKED_STATUSES = ('Ongoing', 'Completed')
 
 
 def my_trek_or_403(trek_id):
@@ -76,6 +77,8 @@ def manage_trek(trek_id):
 @role_required('staff')
 def update_trek(trek_id):
     trek = my_trek_or_403(trek_id)
+    if trek.status in LOCKED_STATUSES:
+        return jsonify(error=f'This trek is {trek.status.lower()} - slots and booking status can no longer change.'), 400
     data = request.get_json(silent=True) or {}
 
     try:
@@ -87,13 +90,11 @@ def update_trek(trek_id):
         return jsonify(error=f'Available slots must be between 0 and {free_capacity}.'), 400
 
     status = data.get('status')
-    if status not in GUIDE_STATUSES:
-        return jsonify(error='Invalid status.'), 400
+    if status not in GUIDE_STATUSES and status != trek.status:
+        return jsonify(error='Status must be Open or Closed.'), 400
 
     trek.available_slots = seats_left
     trek.status = status
-    if status == 'Completed':
-        complete_bookings(trek)
     db.session.commit()
     clear('treks:')
     return jsonify(trek_json(trek))
@@ -114,6 +115,8 @@ def set_stage(trek_id):
     stage = (request.get_json(silent=True) or {}).get('stage')
     if stage not in ('Ongoing', 'Completed'):
         return jsonify(error='Invalid stage.'), 400
+    if trek.status == 'Completed' or trek.status == stage:
+        return jsonify(error=f'Trek is already {trek.status.lower()}.'), 400
 
     trek.status = stage
     trek.available_slots = 0

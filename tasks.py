@@ -2,6 +2,7 @@ import csv
 import json
 import os
 import smtplib
+import sys
 import urllib.request
 from datetime import date, timedelta
 from email.mime.text import MIMEText
@@ -9,10 +10,14 @@ from email.mime.text import MIMEText
 from celery import Celery
 from celery.schedules import crontab
 
+# Make sibling modules (app, models) importable inside the Celery worker.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from config import Config
 
 celery = Celery('tasks', broker=Config.REDIS_URL, backend=Config.REDIS_URL)
 celery.conf.timezone = 'Asia/Kolkata'
+celery.conf.broker_connection_retry_on_startup = True
 celery.conf.beat_schedule = {
     'daily-reminders': {'task': 'tasks.daily_reminders', 'schedule': crontab(hour=18, minute=0)},
     'monthly-report': {'task': 'tasks.monthly_report', 'schedule': crontab(hour=8, minute=0, day_of_month=1)},
